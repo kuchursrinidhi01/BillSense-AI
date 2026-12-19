@@ -19,8 +19,11 @@ def build_report(consumer: Dict[str, Any], previous: Dict[str, Any], current: Di
         "Gruha Jyothi eligibility: {}".format(consumer.get("gruha_jyothi") or "Unknown"),
         "",
         "BILL COMPARISON",
+        "Previous billing month: {}".format(previous.get("billing_month") or "Not supplied"),
+        "Current billing month: {}".format(current.get("billing_month") or "Not supplied"),
         "Previous bill: ₹{}; {} units; {} days".format(previous.get("amount", "—"), previous.get("units", "—"), previous.get("days", "—")),
         "Current bill: ₹{}; {} units; {} days".format(current.get("amount", "—"), current.get("units", "—"), current.get("days", "—")),
+        "Previous billing period: {} to {}".format(previous.get("period_start") or "Not supplied", previous.get("period_end") or "Not supplied"),
         "Current billing period: {} to {}".format(current.get("period_start") or "Not supplied", current.get("period_end") or "Not supplied"),
         "Current bill date: {}".format(current.get("bill_date") or "Not supplied"),
     ]
@@ -32,6 +35,7 @@ def build_report(consumer: Dict[str, Any], previous: Dict[str, Any], current: Di
         lines.append("{}: {}".format(label, "Not calculable" if value is None else "{:.2f}".format(value)))
     lines += ["", "METER CHECK",
               "Current bill readings: {} to {}".format(current.get("previous_reading", "Not supplied"), current.get("current_reading", "Not supplied")),
+              "Meter factor: {}".format("Not supplied" if meter.get("multiplier") is None else meter["multiplier"]),
               "Meter-derived units: {}".format("Not available" if meter.get("meter_units") is None else "{:.2f}".format(meter["meter_units"])),
               "Billed minus meter-derived units: {}".format("Not available" if meter.get("difference") is None else "{:.2f}".format(meter["difference"]))]
     charge_lines = [("Energy charges", "energy_charges"), ("Fixed charges", "fixed_charges"),

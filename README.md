@@ -21,19 +21,20 @@ python -m unittest discover -s tests -v
 
 ## Page-by-page structure
 
-- **Dashboard** — overview cards for investigations, monthly-average usage, bills requiring verification and potential meter discrepancies; recent records, a consumption trend, and a primary investigation action.
-- **Investigate Bill** — the user chooses **Manual entry** or **Photo / PDF extraction (OCR)**. In extraction mode, upload current and previous bills separately, review/edit extracted values, then run the comparison. Extraction is best effort.
+- **Dashboard** — overview cards, consumption trend, saved investigation history, report links and a primary investigation action.
+- **Investigate Bill** — choose **Manual Entry** or **Photo / OCR Extraction**. Manual entry has no upload controls. OCR mode accepts separate previous and current bills, previews each upload, then shows editable extracted values only after a successful extraction.
 - **Tariff Verification** — review category, load, eligibility, effective tariff status, entered bill components, and a calculated-versus-actual comparison only when applicable verified rates exist.
 - **Consumption Analysis** — compare previous/current units and daily averages, review monthly records, and see an explicitly labeled three-record moving-average forecast.
 - **Appliance Estimator** — add or remove appliances, edit wattage/quantity/hours/days, and view estimated units and contribution charts.
-- **Investigation Report** — prominent findings, meter cross-check, tariff status, evidence completeness, supporting/missing information, next steps, and text/PDF downloads.
+- **Investigation Report** — revisit any locally saved investigation; review prominent findings, meter cross-check, tariff status, evidence availability, next steps, and text/PDF downloads.
 - **Complaint Assistant** — enter consumer and complaint details, generate an editable evidence-based draft, and download it. The app does not submit complaints.
+- **Help & Support**, **About**, and **Settings** — consumer instructions, limitations and official enquiry links, plus local record management.
 
-Dashboard investigation counts and recent activity are held in the active Streamlit session; they are not persistent records.
+Investigation records are saved locally in `data/investigations.sqlite3` so reports can be revisited after restarting the app. Settings can permanently delete saved records. Uploaded documents are used in the active session only; the database stores bill details, analysis results and whether supporting files were supplied, not the uploaded files themselves. The database is excluded from version control.
 
 ## Bill extraction
 
-PDF text extraction uses `pdfplumber`. Image OCR uses `pytesseract` and Pillow. To OCR images on Windows, install the Tesseract OCR application separately and ensure `tesseract.exe` is on `PATH`. Extraction is best effort; always review and correct extracted values. Scanned PDFs may need to be converted to an image and entered manually if no text layer is available. Manual entry remains available without OCR.
+PDF text extraction uses `pdfplumber`. Image OCR uses `pytesseract`, Pillow, and the local Tesseract OCR application. On Windows, install Tesseract separately; the app detects the standard per-user and machine install locations as well as `PATH`. Extraction is best effort; always review and correct extracted values. Scanned PDFs may need to be converted to an image and entered manually if no text layer is available. Manual entry remains available without OCR.
 
 ## Tariff configuration
 
@@ -67,12 +68,12 @@ Replace every illustrative zero above with rates and slab limits checked against
 
 ## Privacy and limitations
 
-The app does not fetch consumer data from DISCOM portals, bypass CAPTCHA, or submit complaints. Demo values are synthetic. Uploaded files are processed in the app session and are not intentionally saved to disk. This prototype provides investigation support, not a determination that a bill is incorrect.
+The app does not fetch consumer data from DISCOM portals, bypass CAPTCHA, or submit complaints. Demo values are synthetic. Uploaded files are processed in the app session and are not intentionally saved to disk. Bill and consumer fields in saved reports are stored in the local SQLite database on this device. This prototype provides investigation support, not a determination that a bill is incorrect.
 
 ## Hackathon demo sequence
 
-1. Open **Home Dashboard** and click **Load Demo Data**.
-2. Select **Investigate Bill**, review the synthetic ₹1,200/200-unit and ₹2,100/230-unit bills, then click **Analyse Bill**.
+1. Open **Dashboard** and click **Load Demo Data**.
+2. Select **Investigate Bill**, review the synthetic ₹1,200/200-unit and ₹2,100/230-unit bills, then click **Start Bill Investigation**.
 3. Show the amount-vs-units comparison and the reading cross-check (230 meter-derived units), including the entered arrears/adjustments.
 4. Open **Investigation Report** to show findings, missing evidence, the completeness measure, and the complaint draft. Download the text or PDF report.
 5. Open **Appliance Estimator** to adjust appliance use, then **Tariff Verification** to explain why an official tariff estimate is withheld until verified rates are configured.

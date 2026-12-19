@@ -43,6 +43,15 @@ def investigate(previous: Dict[str, Any], current: Dict[str, Any], comparison: D
                 meter["meter_units"], meter["billed_units"], difference)],
             ["Meter multiplier, reading type, adjustments and exact reading dates."],
             "Check the meter multiplier and whether readings were actual or estimated; request a reading/adjustment explanation if still unexplained.")
+    elif (current.get("previous_reading") is not None
+          and current.get("current_reading") is not None
+          and meter.get("multiplier") is None):
+        add("D", "Meter factor is unknown",
+            "Both meter readings are available, but a meter factor was not supplied, so reading-derived units were not calculated.",
+            ["Previous reading: {}; current reading: {}.".format(
+                current["previous_reading"], current["current_reading"])],
+            ["Meter factor shown on the bill or meter documentation."],
+            "Check the bill for its meter factor before comparing reading-derived units with billed units.")
 
     extra = []
     for key, label in (("arrears", "arrears"), ("adjustments", "adjustments"),
@@ -62,6 +71,16 @@ def investigate(previous: Dict[str, Any], current: Dict[str, Any], comparison: D
             ["Applicable TGERC tariff order, category, effective date and billing-period details."],
             "Check the applicable TGERC order or contact the DISCOM; do not treat an illustrative estimate as an official bill.")
     elif tariff_result:
+        actual_energy = current.get("energy_charges")
+        if actual_energy is not None:
+            energy_difference = actual_energy - tariff_result["energy_charges"]
+            if abs(energy_difference) > 0.01:
+                add("C", "Verified energy charge calculation mismatch",
+                    "The entered energy charge differs from the calculation using the selected verified tariff configuration. Confirm the bill's tariff group, meter values and charge-line definitions before requesting correction.",
+                    ["Entered energy charge: ₹{:.2f}; configured calculation: ₹{:.2f}; entered minus calculated: ₹{:.2f}.".format(
+                        actual_energy, tariff_result["energy_charges"], energy_difference)],
+                    ["Confirm that the bill's energy-charge line excludes other components and that the selected tariff applies."],
+                    "Ask the DISCOM to explain the energy-charge difference with the applicable tariff order and bill calculation.")
         add("C", "Configured tariff calculation available", "A tariff component estimate was calculated from the configured rates. It excludes any charges not included in that configuration.",
             ["Configured components total: ₹{:.2f}.".format(tariff_result["known_total"])],
             ["Actual bill itemization and excluded duties, taxes, arrears or adjustments."],

@@ -4,3 +4,6 @@ __pycache__/
 venv/
 .env
 .streamlit/secrets.toml
+data/investigations.sqlite3
+data/investigations.sqlite3-shm
+data/investigations.sqlite3-wal
