@@ -36,6 +36,8 @@ Investigation records are saved locally in `data/investigations.sqlite3` so repo
 
 PDF text extraction uses `pdfplumber`. Image OCR uses `pytesseract`, Pillow, and the local Tesseract OCR application. On Windows, install Tesseract separately; the app detects the standard per-user and machine install locations as well as `PATH`. Extraction is best effort; always review and correct extracted values. Scanned PDFs may need to be converted to an image and entered manually if no text layer is available. Manual entry remains available without OCR.
 
+Gemini extraction is optional. When `GEMINI_API_KEY` is set in the environment before launching Streamlit, uploaded PDFs and images are sent to Google's Gemini API for structured extraction. Requests opt out of Interactions API storage (`store=false`); Google still processes the files to provide the extraction. The inline Gemini request limit is 20 MB per file. API failures are shown as extraction errors; they do not silently switch to local extraction. If the key is not set, the existing local PDF/OCR extraction is used. Do not put the API key in source control.
+
 ## Tariff configuration
 
 No unverified or current tariff rates are included. `data/tariff_config.json` intentionally contains an empty tariff list. Add a tariff only after checking the applicable official Telangana Electricity Regulatory Commission (TGERC) order. Example structure:
@@ -68,7 +70,7 @@ Replace every illustrative zero above with rates and slab limits checked against
 
 ## Privacy and limitations
 
-The app does not fetch consumer data from DISCOM portals, bypass CAPTCHA, or submit complaints. Demo values are synthetic. Uploaded files are processed in the app session and are not intentionally saved to disk. Bill and consumer fields in saved reports are stored in the local SQLite database on this device. This prototype provides investigation support, not a determination that a bill is incorrect.
+The app does not fetch consumer data from DISCOM portals, bypass CAPTCHA, or submit complaints. Demo values are synthetic. Uploaded files are processed in the app session and are not intentionally saved to disk. If Gemini is enabled, uploaded bill files are sent to Google for processing, with API-side interaction storage disabled; review Google's terms and privacy practices before enabling it. Bill and consumer fields in saved reports are stored in the local SQLite database on this device. This prototype provides investigation support, not a determination that a bill is incorrect.
 
 ## Hackathon demo sequence
 

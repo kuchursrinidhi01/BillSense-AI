@@ -1,8 +1,11 @@
+import json
+import os
 import unittest
 import tempfile
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from PIL import Image
 import pytesseract
@@ -129,6 +132,99 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(extracted["period_start"], "01/11/2026")
         self.assertEqual(extracted["period_end"], "30/11/2026")
         self.assertEqual(extracted["other_charges"], 25)
+
+    def test_parser_uses_gemini_for_structured_pdf_extraction_when_configured(self):
+        bill_values = {
+            "billing_month": "November 2026",
+            "period_start": "01/11/2026",
+            "period_end": "30/11/2026",
+            "days": "30",
+            "previous_reading": "5000",
+            "current_reading": "5230",
+            "meter_multiplier": "",
+            "units": "230",
+            "amount": "2,100.00",
+            "energy_charges": "",
+            "fixed_charges": "",
+            "customer_charges": "",
+            "duty": "",
+            "other_charges": "",
+            "arrears": "",
+            "adjustments": "",
+        }
+        response = BytesIO(json.dumps({
+            "interaction": {
+                "status": "completed",
+                "steps": [{
+                    "type": "model_output",
+                    "content": [{
+                        "type": "text",
+                        "text": json.dumps(bill_values),
+                    }],
+                }],
+            },
+        }).encode("utf-8"))
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), patch(
+            "modules.bill_parser.urlopen", return_value=response
+        ) as urlopen_mock:
+            extracted = parse_bill("bill.pdf", b"pdf bytes")
+
+        request = urlopen_mock.call_args.args[0]
+        request_body = json.loads(request.data.decode("utf-8"))
+        self.assertEqual(request.headers["X-goog-api-key"], "test-key")
+        self.assertEqual(request_body["model"], "gemini-helium")
+        self.assertFalse(request_body["store"])
+        self.assertEqual(request_body["input"][1]["type"], "document")
+        self.assertEqual(request_body["input"][1]["mime_type"], "application/pdf")
+        self.assertEqual(extracted["billing_month"], "November 2026")
+        self.assertEqual(extracted["units"], 230)
+        self.assertEqual(extracted["amount"], 2100)
+        self.assertTrue(extracted["text_available"])
+        self.assertIsNone(extracted["extraction_error"])
+
+    def test_parser_uses_local_extraction_when_gemini_key_is_missing(self):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}), patch(
+            "modules.bill_parser._extract_text",
+            return_value=("Bill Amount: 25.00", None),
+        ) as local_extract:
+            extracted = parse_bill("bill.pdf", b"pdf bytes")
+
+        local_extract.assert_called_once_with("bill.pdf", b"pdf bytes")
+        self.assertEqual(extracted["amount"], 25)
+
+    def test_parser_reports_gemini_api_errors_without_silent_local_fallback(self):
+        error = HTTPError(
+            "https://generativelanguage.googleapis.com", 429, "quota", {}, None)
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), patch(
+            "modules.bill_parser.urlopen", side_effect=error
+        ), patch("modules.bill_parser._extract_text") as local_extract:
+            extracted = parse_bill("bill.pdf", b"pdf bytes")
+
+        self.assertIn("HTTP 429", extracted["extraction_error"])
+        self.assertFalse(extracted["text_available"])
+        local_extract.assert_not_called()
+
+    def test_parser_describes_gemini_503_as_temporary(self):
+        error = HTTPError(
+            "https://generativelanguage.googleapis.com", 503, "unavailable", {}, None)
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), patch(
+            "modules.bill_parser.urlopen", side_effect=error
+        ):
+            extracted = parse_bill("bill.pdf", b"pdf bytes")
+
+        self.assertIn("temporarily unavailable (HTTP 503)", extracted["extraction_error"])
+        self.assertIn("retry extraction", extracted["extraction_error"])
+
+    def test_parser_reports_invalid_gemini_structured_response(self):
+        response = BytesIO(json.dumps({"output_text": "not json"}).encode("utf-8"))
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), patch(
+            "modules.bill_parser.urlopen", return_value=response
+        ), patch("modules.bill_parser._extract_text") as local_extract:
+            extracted = parse_bill("bill.pdf", b"pdf bytes")
+
+        self.assertIn("invalid structured bill details", extracted["extraction_error"])
+        self.assertFalse(extracted["text_available"])
+        local_extract.assert_not_called()
 
     def test_parser_handles_common_bill_abbreviations(self):
         pdf = report_pdf(

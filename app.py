@@ -39,6 +39,20 @@ st.markdown(
         font-family: Inter, Manrope, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     [data-testid="stSidebar"] { background: #102A43; border-right: 1px solid #23435c; }
     [data-testid="stSidebar"] * { color: #f7faf9 !important; }
+    [data-testid="stSidebar"] .stButton > button[kind="secondary"] {
+        background: #17364e !important; border: 1px solid #31536a !important;
+        color: #f7faf9 !important;
+    }
+    [data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover {
+        background: #1c3d56 !important; border-color: #50758e !important;
+    }
+    [data-testid="stSidebar"] .stButton > button[kind="primary"] {
+        background: #269B77 !important; border: 1px solid #269B77 !important;
+        color: #ffffff !important; box-shadow: inset 3px 0 #b8f0d7 !important;
+    }
+    [data-testid="stSidebar"] .stButton > button[kind="primary"]:hover {
+        background: #218868 !important; border-color: #218868 !important;
+    }
     [data-testid="stSidebar"] [role="radiogroup"] label { padding: .38rem .48rem; border-radius: 8px; }
     [data-testid="stSidebar"] [role="radiogroup"] label:hover { background: #1c3d56; }
     h1, h2, h3 { color: #102A43; letter-spacing: -.025em; }
